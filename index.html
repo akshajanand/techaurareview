@@ -9,55 +9,115 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-  /* Smooth fade in */
-  .fade-in { animation: fadeIn 0.5s ease-in; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  body { 
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  }
+  
+  /* iOS-style glassmorphism */
+  .glass {
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+  
+  /* Smooth animations */
+  .fade-in { 
+    animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1); 
+  }
+  @keyframes fadeIn { 
+    from { opacity: 0; transform: translateY(20px); } 
+    to { opacity: 1; transform: translateY(0); } 
+  }
+  
+  /* iOS-style bounce */
+  .bounce-in {
+    animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
   
   /* Loading Spinner */
   .spinner {
-    border: 3px solid #f3f3f3;
-    border-top: 3px solid #3b82f6;
+    border: 2px solid rgba(59, 130, 246, 0.1);
+    border-top: 2px solid #3b82f6;
     border-radius: 50%;
-    width: 24px;
-    height: 24px;
-    animation: spin 1s linear infinite;
+    width: 20px;
+    height: 20px;
+    animation: spin 0.8s linear infinite;
   }
-  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  @keyframes spin { 
+    0% { transform: rotate(0deg); } 
+    100% { transform: rotate(360deg); } 
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+  }
+  
+  /* iOS button press effect */
+  .ios-button:active {
+    transform: scale(0.96);
+  }
+  
+  /* Smooth star animation */
+  .star-rating {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+  .star-rating:hover {
+    transform: scale(1.1);
+  }
 </style>
 </head>
 
-<body class="bg-slate-50 text-slate-700 min-h-screen p-6">
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 text-slate-800 min-h-screen p-4 sm:p-6">
 
 <div class="max-w-2xl mx-auto">
 
-  <div class="text-center mb-10">
-    <h1 class="text-4xl font-extrabold text-slate-900">
-      Tech<span class="text-blue-500">Aura</span> Reviews
+  <!-- Header -->
+  <div class="text-center mb-8 fade-in">
+    <img src="https://i.ibb.co/XfwFQ5MK/Gemini-Generated-Image-lzu1bxlzu1bxlzu1.png" alt="TechAura Logo" class="w-24 h-24 mx-auto mb-4 rounded-full shadow-lg border-4 border-white bounce-in object-cover">
+    
+    <h1 class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-purple-600 mb-2">
+      TechAura
     </h1>
-    <p class="text-slate-500 mt-2 text-lg">Share your honest review</p>
+    <p class="text-slate-500 text-lg font-medium">Share your honest review</p>
   </div>
 
-  <div id="errorBox" class="hidden bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm" role="alert">
-    <p class="font-bold">Connection Error</p>
-    <p id="errorMessage" class="text-sm">Something went wrong.</p>
+  <!-- Error Box -->
+  <div id="errorBox" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 mb-6 rounded-3xl shadow-lg bounce-in" role="alert">
+    <p class="font-bold text-sm">⚠️ Connection Error</p>
+    <p id="errorMessage" class="text-xs mt-1 opacity-80">Something went wrong.</p>
   </div>
 
-  <div class="bg-white rounded-2xl p-6 mb-10 border border-slate-200 shadow-lg">
-    <h2 class="text-lg font-bold text-slate-800 mb-5">Write a Review</h2>
+  <!-- Review Form -->
+  <div class="glass bg-white/80 rounded-3xl p-6 sm:p-8 mb-8 border border-slate-200/50 shadow-2xl shadow-slate-200/50 bounce-in">
+    <h2 class="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+      <span class="text-2xl">✍️</span>
+      Write a Review
+    </h2>
 
-    <form id="reviewForm" class="space-y-4">
+    <form id="reviewForm" class="space-y-5">
       <div>
-        <label class="block text-sm font-medium text-slate-600 mb-1">Name</label>
+        <label class="block text-sm font-semibold text-slate-700 mb-2">Name</label>
         <input id="nameInput" required
           placeholder="Enter your name"
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"/>
+          class="w-full bg-slate-50/80 border border-slate-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-900 placeholder-slate-400"/>
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-slate-600 mb-1">Rating</label>
+        <label class="block text-sm font-semibold text-slate-700 mb-2">Rating</label>
         <select id="ratingInput"
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+          class="w-full bg-slate-50/80 border border-slate-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-900 cursor-pointer">
           <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
           <option value="4">⭐⭐⭐⭐ Very Good</option>
           <option value="3">⭐⭐⭐ Okay</option>
@@ -67,24 +127,29 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-slate-600 mb-1">Review</label>
-        <textarea id="contentInput" rows="3" required
+        <label class="block text-sm font-semibold text-slate-700 mb-2">Review</label>
+        <textarea id="contentInput" rows="4" required
           placeholder="Describe your experience..."
-          class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"></textarea>
+          class="w-full bg-slate-50/80 border border-slate-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-900 placeholder-slate-400 resize-none"></textarea>
       </div>
 
       <button type="submit" id="submitBtn"
-        class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-xl shadow-md transition-transform active:scale-95 flex justify-center items-center gap-2">
-        <span>Submit Review</span>
+        class="ios-button w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-500/30 transition-all flex justify-center items-center gap-2">
+        <span id="submitText">Submit Review</span>
       </button>
     </form>
   </div>
 
-  <div class="flex justify-between items-center mb-4">
-    <h2 class="text-xl font-bold text-slate-900">Recent Reviews</h2>
+  <!-- Reviews Header -->
+  <div class="flex justify-between items-center mb-5 px-1">
+    <h2 class="text-2xl font-black text-slate-900 flex items-center gap-2">
+      <span class="text-2xl">💬</span>
+      Recent Reviews
+    </h2>
     <div id="loader" class="spinner hidden"></div>
   </div>
   
+  <!-- Reviews Container -->
   <div id="reviewsContainer" class="space-y-4 pb-10"></div>
 
 </div>
@@ -94,7 +159,7 @@
 const SUPABASE_URL = "https://wbiarylowtfnyprmwgmc.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndiaWFyeWxvd3Rmbnlwcm13Z21jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNjU4NjAsImV4cCI6MjA4MTY0MTg2MH0.g2zj4g-hXtkVqCPSn4AJkteuXt3YkrGWPVfQczJSeo4";
 
-// Initialize Client - FIXED: Changed from supabase.createClient to window.supabase.createClient
+// Initialize Supabase Client
 const { createClient } = window.supabase;
 const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -105,6 +170,7 @@ const errorBox = document.getElementById("errorBox");
 const errorMessage = document.getElementById("errorMessage");
 const loader = document.getElementById("loader");
 const submitBtn = document.getElementById("submitBtn");
+const submitText = document.getElementById("submitText");
 
 // Helper: Escape HTML to prevent XSS
 function escapeHTML(text) {
@@ -119,11 +185,13 @@ function showError(msg) {
   errorBox.classList.remove("hidden");
   errorMessage.innerText = msg;
   console.error("Supabase Error:", msg);
+  setTimeout(() => {
+    errorBox.classList.add("hidden");
+  }, 5000);
 }
 
 // 1. LOAD REVIEWS
 async function loadReviews() {
-  // Show loader
   loader.classList.remove("hidden");
   container.innerHTML = "";
   errorBox.classList.add("hidden");
@@ -137,17 +205,24 @@ async function loadReviews() {
     if (error) throw error;
 
     if (!data || data.length === 0) {
-      container.innerHTML = "<p class='text-slate-400 text-center py-4'>No reviews yet. Be the first!</p>";
+      container.innerHTML = `
+        <div class="text-center py-12">
+          <p class="text-6xl mb-4">📝</p>
+          <p class="text-slate-400 text-lg font-medium">No reviews yet. Be the first!</p>
+        </div>`;
     } else {
-      data.forEach(r => {
-        const stars = "★★★★★☆☆☆☆☆".slice(5 - r.rating, 10 - r.rating);
+      data.forEach((r, index) => {
+        const stars = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
         const html = `
-          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm fade-in">
-            <div class="flex justify-between items-center">
-              <strong class="text-slate-800 font-semibold">${escapeHTML(r.name)}</strong>
-              <span class="text-yellow-400 text-lg tracking-widest">${stars}</span>
+          <div class="glass bg-white/80 border border-slate-200/50 rounded-3xl p-5 shadow-lg shadow-slate-200/50 fade-in hover:shadow-xl hover:scale-[1.02] transition-all duration-300" style="animation-delay: ${index * 0.1}s">
+            <div class="flex justify-between items-start mb-3">
+              <div>
+                <strong class="text-slate-900 font-bold text-lg">${escapeHTML(r.name)}</strong>
+                <div class="star-rating text-yellow-400 text-xl tracking-wide mt-1">${stars}</div>
+              </div>
+              <span class="text-xs text-slate-400 font-medium">${new Date(r.created_at).toLocaleDateString()}</span>
             </div>
-            <p class="text-slate-600 mt-2 text-sm leading-relaxed">${escapeHTML(r.content)}</p>
+            <p class="text-slate-600 text-sm leading-relaxed">${escapeHTML(r.content)}</p>
           </div>`;
         container.insertAdjacentHTML('beforeend', html);
       });
@@ -167,9 +242,9 @@ async function loadReviews() {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   
-  const originalText = submitBtn.innerHTML;
   submitBtn.disabled = true;
-  submitBtn.innerHTML = "Saving...";
+  submitText.textContent = "Submitting...";
+  submitBtn.classList.add("opacity-70");
 
   const nameVal = document.getElementById("nameInput").value;
   const ratingVal = document.getElementById("ratingInput").value;
@@ -185,16 +260,21 @@ form.addEventListener("submit", async (e) => {
     if (error) throw error;
 
     form.reset();
-    loadReviews(); // Refresh list
+    submitText.textContent = "✓ Submitted!";
+    setTimeout(() => {
+      submitText.textContent = "Submit Review";
+    }, 2000);
+    loadReviews();
   } catch (err) {
     showError(err.message || "Failed to submit review.");
+    submitText.textContent = "Submit Review";
   } finally {
     submitBtn.disabled = false;
-    submitBtn.innerHTML = originalText;
+    submitBtn.classList.remove("opacity-70");
   }
 });
 
-// Initial Load
+// Initialize
 loadReviews();
 </script>
 

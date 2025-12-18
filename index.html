@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TechAura Reviews</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  /* Smooth fade in */
+  .fade-in { animation: fadeIn 0.5s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  
+  /* Loading Spinner */
+  .spinner {
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #3b82f6;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+</head>
+
+<body class="bg-slate-50 text-slate-700 min-h-screen p-6">
+
+<div class="max-w-2xl mx-auto">
+
+  <div class="text-center mb-10">
+    <h1 class="text-4xl font-extrabold text-slate-900">
+      Tech<span class="text-blue-500">Aura</span> Reviews
+    </h1>
+    <p class="text-slate-500 mt-2 text-lg">Share your honest review</p>
+  </div>
+
+  <div id="errorBox" class="hidden bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm" role="alert">
+    <p class="font-bold">Connection Error</p>
+    <p id="errorMessage" class="text-sm">Something went wrong.</p>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 mb-10 border border-slate-200 shadow-lg">
+    <h2 class="text-lg font-bold text-slate-800 mb-5">Write a Review</h2>
+
+    <form id="reviewForm" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-600 mb-1">Name</label>
+        <input id="nameInput" required
+          placeholder="Enter your name"
+          class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"/>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-600 mb-1">Rating</label>
+        <select id="ratingInput"
+          class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+          <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+          <option value="4">⭐⭐⭐⭐ Very Good</option>
+          <option value="3">⭐⭐⭐ Okay</option>
+          <option value="2">⭐⭐ Bad</option>
+          <option value="1">⭐ Worst</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-600 mb-1">Review</label>
+        <textarea id="contentInput" rows="3" required
+          placeholder="Describe your experience..."
+          class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"></textarea>
+      </div>
+
+      <button type="submit" id="submitBtn"
+        class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-xl shadow-md transition-transform active:scale-95 flex justify-center items-center gap-2">
+        <span>Submit Review</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="text-xl font-bold text-slate-900">Recent Reviews</h2>
+    <div id="loader" class="spinner hidden"></div>
+  </div>
+  
+  <div id="reviewsContainer" class="space-y-4 pb-10"></div>
+
+</div>
+
+<script>
+// --- CONFIGURATION ---
+const SUPABASE_URL = "https://wbiarylowtfnyprmwgmc.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndiaWFyeWxvd3Rmbnlwcm13Z21jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNjU4NjAsImV4cCI6MjA4MTY0MTg2MH0.g2zj4g-hXtkVqCPSn4AJkteuXt3YkrGWPVfQczJSeo4";
+
+// Initialize Client - FIXED: Changed from supabase.createClient to window.supabase.createClient
+const { createClient } = window.supabase;
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// DOM Elements
+const form = document.getElementById("reviewForm");
+const container = document.getElementById("reviewsContainer");
+const errorBox = document.getElementById("errorBox");
+const errorMessage = document.getElementById("errorMessage");
+const loader = document.getElementById("loader");
+const submitBtn = document.getElementById("submitBtn");
+
+// Helper: Escape HTML to prevent XSS
+function escapeHTML(text) {
+  if (!text) return "";
+  const div = document.createElement("div");
+  div.innerText = text;
+  return div.innerHTML;
+}
+
+// Helper: Show Error
+function showError(msg) {
+  errorBox.classList.remove("hidden");
+  errorMessage.innerText = msg;
+  console.error("Supabase Error:", msg);
+}
+
+// 1. LOAD REVIEWS
+async function loadReviews() {
+  // Show loader
+  loader.classList.remove("hidden");
+  container.innerHTML = "";
+  errorBox.classList.add("hidden");
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("reviews")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      container.innerHTML = "<p class='text-slate-400 text-center py-4'>No reviews yet. Be the first!</p>";
+    } else {
+      data.forEach(r => {
+        const stars = "★★★★★☆☆☆☆☆".slice(5 - r.rating, 10 - r.rating);
+        const html = `
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm fade-in">
+            <div class="flex justify-between items-center">
+              <strong class="text-slate-800 font-semibold">${escapeHTML(r.name)}</strong>
+              <span class="text-yellow-400 text-lg tracking-widest">${stars}</span>
+            </div>
+            <p class="text-slate-600 mt-2 text-sm leading-relaxed">${escapeHTML(r.content)}</p>
+          </div>`;
+        container.insertAdjacentHTML('beforeend', html);
+      });
+    }
+  } catch (err) {
+    if (err.message.includes("relation") && err.message.includes("does not exist")) {
+      showError("Table 'reviews' not found. You need to run the SQL script in Supabase.");
+    } else {
+      showError(err.message || "Failed to connect to database.");
+    }
+  } finally {
+    loader.classList.add("hidden");
+  }
+}
+
+// 2. SUBMIT REVIEW
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  
+  const originalText = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = "Saving...";
+
+  const nameVal = document.getElementById("nameInput").value;
+  const ratingVal = document.getElementById("ratingInput").value;
+  const contentVal = document.getElementById("contentInput").value;
+
+  try {
+    const { error } = await supabaseClient.from("reviews").insert([{
+      name: nameVal,
+      rating: parseInt(ratingVal),
+      content: contentVal
+    }]);
+
+    if (error) throw error;
+
+    form.reset();
+    loadReviews(); // Refresh list
+  } catch (err) {
+    showError(err.message || "Failed to submit review.");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalText;
+  }
+});
+
+// Initial Load
+loadReviews();
+</script>
+
+</body>
+</html>
